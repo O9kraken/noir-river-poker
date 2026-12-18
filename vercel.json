@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "installCommand": "npm ci --include=dev --ignore-scripts",
-  "buildCommand": "node scripts/vercel-build.cjs",
+  "buildCommand": "node scripts/vercel-build.cjs && node scripts/verify-club.cjs",
   "outputDirectory": "dist",
   "rewrites": [
     {
@@ -69,5 +69,8 @@
         }
       ]
     }
+  ],
+  "regions": [
+    "fra1"
   ]
 }
