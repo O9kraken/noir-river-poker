@@ -25,3 +25,5 @@ for (const name of ['play.js', 'admin.js']) {
 writeFileSync('dist/robots.txt', 'User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\nDisallow: /avatar/\nSitemap: ' + origin + '/sitemap.xml\n');
 writeFileSync('dist/sitemap.xml', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
   ['/', '/play', '/terms', '/privacy'].map(p => '<url><loc>' + origin + p + '</loc></url>').join('') + '</urlset>');
+// Serve the pinned client even while the game server is starting up.
+cpSync('node_modules/socket.io-client/dist/socket.io.min.js', 'dist/socket.io/socket.io.js');
