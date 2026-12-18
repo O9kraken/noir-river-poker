@@ -141,7 +141,7 @@ function gateway(options={}) {
     function incoming(msg) {
       if(closed)return;
       if(leader && msg.from!==uid && (!msg.to || msg.to===uid)){
-        void handle(msg,m=>{if(!closed)send(prefix+msg.from,{...m,from:uid}).catch(fail);});
+        void handle(msg,m=>{if(!closed || m.op==='end')send(prefix+msg.from,{...m,from:uid}).catch(fail);});
         return;
       }
       if (msg.op==='ready' && !owner){owner=msg.from;ready=true;lastPong=Date.now();return;}
@@ -161,8 +161,8 @@ function gateway(options={}) {
     }
     async function leave(){
       if(closed)return;
-      if(leader)for(const reply of members.values())reply({op:'end'});
       closed=true;
+      if(leader)for(const [sid,reply] of members)if(sid!==uid)reply({op:'end'});
       clearInterval(heartbeat);
       if(leader) {
         if(local?.uid===uid)local=null;
@@ -187,6 +187,13 @@ function gateway(options={}) {
       db=new Client({connectionString:url.href,connectionTimeoutMillis:6000,keepAlive:true,query_timeout:10000});
       db.on('error',fail);db.on('end',fail);
       await db.connect();
+      const query=db.query.bind(db);
+      let pending=Promise.resolve();
+      db.query=(...args)=>{
+        const result=pending.then(()=>query(...args));
+        pending=result.catch(()=>{});
+        return result;
+      };
       await db.query("SET idle_session_timeout='12s'; SET idle_in_transaction_session_timeout='12s'; LISTEN "+prefix+uid);
       send=channel(db,key,incoming);
       for(let i=0;!ready && i<28;i++){
