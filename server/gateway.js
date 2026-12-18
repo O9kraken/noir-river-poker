@@ -119,7 +119,7 @@ function gateway(options={}) {
     if(key.length!==32 || !connectionString || !process.env.ADMIN_NAMES)throw Error('Missing production settings');
     const uid = id();
     let closed=false, leader=false, game, heartbeat, lastPong=Date.now(), ready=false;
-    let db, send, owner, openDone;
+    let db, send, owner, openDone, detached=false;
     const members = new Map();
     const fail=()=>{ if (!closed){onFailure();void leave();} };
     async function handle(msg, reply) {
@@ -154,7 +154,7 @@ function gateway(options={}) {
       if(closed)return;
       const packet={...msg,from:uid,to:owner};
       if(leader || openDone) return (leader ? handle : openDone.handle)(packet, m=>{
-        if(closed)return;
+        if(closed||detached)return;
         if(m.op==='end')fail();else onEvent(m);
       });
       return send(hub,packet).catch(fail);
@@ -170,6 +170,7 @@ function gateway(options={}) {
       } else if(openDone){
         await openDone.handle({from:uid,op:'end'},()=>{});
         openDone.clients.delete(fail);
+        if(!openDone.clients.size && openDone.detached)await openDone.retire();
       } else if(ready && send) {
         await send(hub,{from:uid,to:owner,op:'end'}).catch(()=>{});
       }
@@ -203,7 +204,7 @@ function gateway(options={}) {
           await db.query('LISTEN '+hub);
           game=await startClub(db,options.testBackend);
           if(closed){await game.stop();throw Error('Session lost');}
-          local={uid,handle,clients:new Set()};
+          local={uid,handle,clients:new Set(),retire:leave,detached:false};
           const clients=local.clients;
           const retire=leave;
           const release=async()=>{
@@ -214,7 +215,17 @@ function gateway(options={}) {
           db.on('error',()=>void release());db.on('end',()=>void release());
           heartbeat=setInterval(()=>db.query('SELECT 1').catch(()=>void release()),3000);
           heartbeat.unref();
-          return {dispatch,leave:release};
+          return {dispatch,leave:async()=>{
+            if(detached)return;
+            detached=true;
+            if(local?.uid===uid && clients.size){
+              local.detached=true;
+              members.delete(uid);
+              game.input(uid,{op:'end'});
+              return;
+            }
+            await release();
+          }};
         }
         await send(hub,{op:'hi',from:uid});
         for(let n=0;n<10&&!ready;n++)await pause(40);
@@ -230,6 +241,9 @@ function gateway(options={}) {
 
   const server = http.createServer(async(req,res)=>{
     const path=req.url;
+    if(path==='/api/club'){
+      res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'}).end('{"transport":"websocket"}');return;
+    }
     res.setHeader('Cache-Control','private, no-store');
     if(!/^\/(?:api\/(?:me|leaderboard|login|register|logout|avatar|admin\/(?:backup|restore))|avatar\/[a-zA-Z0-9_-]+)(?:\?|$)/.test(path)){
       res.writeHead(404).end();return;

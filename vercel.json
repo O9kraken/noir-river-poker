@@ -14,28 +14,20 @@
       "destination": "/admin.html"
     },
     {
-      "source": "/api/:path*",
-      "destination": "https://noir-river-poker.onrender.com/api/:path*"
-    },
-    {
-      "source": "/avatar/:path*",
-      "destination": "https://noir-river-poker.onrender.com/avatar/:path*"
-    },
-    {
       "source": "/terms",
-      "destination": "https://noir-river-poker.onrender.com/terms"
+      "destination": "/terms.html"
     },
     {
       "source": "/privacy",
-      "destination": "https://noir-river-poker.onrender.com/privacy"
+      "destination": "/privacy.html"
     },
     {
-      "source": "/terms.html",
-      "destination": "https://noir-river-poker.onrender.com/terms.html"
+      "source": "/api/:path*",
+      "destination": "/api/club"
     },
     {
-      "source": "/privacy.html",
-      "destination": "https://noir-river-poker.onrender.com/privacy.html"
+      "source": "/avatar/:path*",
+      "destination": "/api/club"
     }
   ],
   "headers": [
@@ -72,5 +64,11 @@
   ],
   "regions": [
     "fra1"
-  ]
+  ],
+  "functions": {
+    "api/club.js": {
+      "includeFiles": "{server/**,public/*.html}",
+      "maxDuration": 300
+    }
+  }
 }
