@@ -1,0 +1,77 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "",
+  "buildCommand": "node scripts/vercel-build.cjs",
+  "outputDirectory": "dist",
+  "rewrites": [
+    {
+      "source": "/play",
+      "destination": "/play.html"
+    },
+    {
+      "source": "/admin",
+      "destination": "/admin.html"
+    },
+    {
+      "source": "/api/:path*",
+      "destination": "https://noir-river-poker.onrender.com/api/:path*"
+    },
+    {
+      "source": "/avatar/:path*",
+      "destination": "https://noir-river-poker.onrender.com/avatar/:path*"
+    },
+    {
+      "source": "/socket.io/socket.io.js",
+      "destination": "https://noir-river-poker.onrender.com/socket.io/socket.io.js"
+    },
+    {
+      "source": "/terms",
+      "destination": "https://noir-river-poker.onrender.com/terms"
+    },
+    {
+      "source": "/privacy",
+      "destination": "https://noir-river-poker.onrender.com/privacy"
+    },
+    {
+      "source": "/terms.html",
+      "destination": "https://noir-river-poker.onrender.com/terms.html"
+    },
+    {
+      "source": "/privacy.html",
+      "destination": "https://noir-river-poker.onrender.com/privacy.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Frame-Options",
+          "value": "SAMEORIGIN"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(self), geolocation=(), payment=()"
+        }
+      ]
+    },
+    {
+      "source": "/api/:path*",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "private, no-store"
+        }
+      ]
+    }
+  ]
+}
